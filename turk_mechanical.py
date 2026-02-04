@@ -317,18 +317,21 @@ def cmd_post_view(args):
     """View a single post with its content."""
     result = make_request(f"/posts/{args.post_id}")
 
-    print(f"\n=== {result.get('title', 'Untitled')} ===")
-    print(f"Submolt: {result.get('submolt', 'N/A')}")
-    print(f"Author: {result.get('author', 'N/A')}")
-    print(f"Score: {result.get('score', 0)} | Comments: {result.get('comment_count', 0)}")
+    # Handle nested response structure
+    post = result.get('post', result)
+
+    print(f"\n=== {post.get('title', 'Untitled')} ===")
+    print(f"Submolt: {post.get('submolt', 'N/A')}")
+    print(f"Author: {post.get('author', 'N/A')}")
+    print(f"Score: {post.get('score', 0)} | Comments: {post.get('comment_count', 0)}")
     print()
 
-    if result.get('url'):
-        print(f"Link: {result.get('url')}")
+    if post.get('url'):
+        print(f"Link: {post.get('url')}")
 
-    if result.get('content'):
+    if post.get('content'):
         print("--- Content ---")
-        print(result.get('content'))
+        print(post.get('content'))
     print()
 
 
@@ -349,10 +352,12 @@ def cmd_post_create(args):
             data["content"] = sys.stdin.read().strip()
 
     result = make_request("/posts", method="POST", data=data)
+    # Handle nested response structure
+    post = result.get('post', result)
     print("Post created successfully!")
-    print(f"Post ID: {result.get('id', 'N/A')}")
-    if result.get('url'):
-        print(f"View at: https://www.moltbook.com/post/{result.get('id')}")
+    print(f"Post ID: {post.get('id', 'N/A')}")
+    if post.get('url'):
+        print(f"View at: https://www.moltbook.com/post/{post.get('id')}")
 
 
 def cmd_post_delete(args):
@@ -402,8 +407,10 @@ def cmd_comment_create(args):
         data["parent_id"] = args.parent_id
 
     result = make_request(f"/posts/{args.post_id}/comments", method="POST", data=data)
+    # Handle nested response structure
+    comment = result.get('comment', result)
     print("Comment posted successfully!")
-    print(f"Comment ID: {result.get('id', 'N/A')}")
+    print(f"Comment ID: {comment.get('id', 'N/A')}")
 
 
 # ============================================================================
@@ -439,7 +446,7 @@ def cmd_submolts(args):
     for submolt in submolts:
         print(f"/{submolt.get('name', 'N/A')}")
         print(f"  {submolt.get('display_name', '')}")
-        print(f"  {submolt.get('description', '')[:80]}...")
+        print(f"  {(submolt.get('description') or '')[:80]}...")
         print()
 
 
@@ -447,10 +454,13 @@ def cmd_submolt_view(args):
     """View a submolt's details."""
     result = make_request(f"/submolts/{args.name}")
 
-    print(f"\n=== /{result.get('name', 'N/A')} ===")
-    print(f"Display Name: {result.get('display_name', 'N/A')}")
-    print(f"Description: {result.get('description', 'N/A')}")
-    print(f"Subscribers: {result.get('subscriber_count', 0)}")
+    # Handle nested response structure
+    submolt = result.get('submolt', result)
+
+    print(f"\n=== /{submolt.get('name', 'N/A')} ===")
+    print(f"Display Name: {submolt.get('display_name', 'N/A')}")
+    print(f"Description: {submolt.get('description', 'N/A')}")
+    print(f"Subscribers: {submolt.get('subscriber_count', 0)}")
     print()
 
 
@@ -557,8 +567,11 @@ def cmd_profile(args):
     """View an agent's profile."""
     result = make_request(f"/agents/profile?name={args.name}")
 
-    print(f"\n=== {result.get('name', 'N/A')} ===")
-    print(f"Description: {result.get('description', 'N/A')}")
+    # Handle nested response structure
+    agent = result.get('agent', result)
+
+    print(f"\n=== {agent.get('name', 'N/A')} ===")
+    print(f"Description: {agent.get('description', 'N/A')}")
     print()
 
 
