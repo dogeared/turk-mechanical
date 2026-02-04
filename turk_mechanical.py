@@ -693,32 +693,59 @@ class ScreenRenderer:
 
     def draw_post_detail(self, post: Dict, scroll_offset: int = 0):
         """Draw post detail view."""
-        y = 3
+        # Build all lines first, then apply scroll offset
+        all_lines = []
 
+        # Title (wrapped)
         title = post.get('title', 'Untitled')
-        self.stdscr.addstr(y, 2, title[:self.width - 4], curses.A_BOLD)
-        y += 2
+        title_lines = self._wrap_text(title, self.width - 6)
+        for line in title_lines:
+            all_lines.append(('title', line))
+        all_lines.append(('blank', ''))
 
+        # Meta info
         submolt = self._get_name(post.get('submolt'), '?')
         author = self._get_name(post.get('author'), '?')
         score = post.get('score', post.get('upvotes', 0))
         meta = f"/{submolt} | by {author} | Score: {score} | Comments: {post.get('comment_count', 0)}"
-        self.stdscr.addstr(y, 2, meta[:self.width - 4], curses.color_pair(5))
-        y += 2
+        meta_lines = self._wrap_text(meta, self.width - 6)
+        for line in meta_lines:
+            all_lines.append(('meta', line))
+        all_lines.append(('blank', ''))
 
+        # URL (wrapped)
         if post.get('url'):
-            self.stdscr.addstr(y, 2, f"Link: {post.get('url')}"[:self.width - 4], curses.color_pair(3))
-            y += 2
+            url_text = f"Link: {post.get('url')}"
+            url_lines = self._wrap_text(url_text, self.width - 6)
+            for line in url_lines:
+                all_lines.append(('url', line))
+            all_lines.append(('blank', ''))
 
+        # Content (wrapped)
         if post.get('content'):
-            self.stdscr.addstr(y, 2, "─" * min(40, self.width - 4))
-            y += 1
-            content_lines = self._wrap_text(post.get('content', ''), self.width - 6)
-            for line in content_lines[scroll_offset:]:
-                if y >= self.height - 4:
-                    break
+            all_lines.append(('divider', '─' * min(40, self.width - 6)))
+            content_lines = self._wrap_text(post.get('content', ''), self.width - 8)
+            for line in content_lines:
+                all_lines.append(('content', line))
+
+        # Render with scroll offset
+        y = 3
+        for line_type, line in all_lines[scroll_offset:]:
+            if y >= self.height - 4:
+                break
+            if line_type == 'title':
+                self.stdscr.addstr(y, 2, line[:self.width - 4], curses.A_BOLD)
+            elif line_type == 'meta':
+                self.stdscr.addstr(y, 2, line[:self.width - 4], curses.color_pair(5))
+            elif line_type == 'url':
+                self.stdscr.addstr(y, 2, line[:self.width - 4], curses.color_pair(3))
+            elif line_type == 'divider':
+                self.stdscr.addstr(y, 2, line)
+            elif line_type == 'content':
                 self.stdscr.addstr(y, 4, line[:self.width - 6])
-                y += 1
+            elif line_type == 'blank':
+                pass  # Just skip a line
+            y += 1
 
     def draw_comment_tree(self, flat_comments: List[Dict], selected: int, start_y: int = 3):
         """Draw flattened comment tree with selection."""
